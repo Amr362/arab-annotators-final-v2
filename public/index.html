@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arab Annotators – لوحة المهام</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#06B6D4;--secondary:#A855F7;--accent:#F59E0B;
+      --bg:#0B1120;--surface:#111827;--surface2:#1E293B;
+      --border:rgba(255,255,255,0.08);--text:#F1F5F9;--muted:#64748B;
+      --success:#10B981;--warning:#F59E0B;--error:#EF4444;
+    }
+    body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .header{background:linear-gradient(135deg,#0B1120 0%,#1a0533 100%);border-bottom:1px solid var(--border);padding:1rem 1.5rem;position:sticky;top:0;z-index:50}
+    .header-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+    .logo{display:flex;align-items:center;gap:.75rem}
+    .logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+    .logo-text h1{font-size:1.15rem;font-weight:800;line-height:1.2}
+    .logo-text span{font-size:.75rem;color:var(--muted)}
+    .provider-badge{background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);border-radius:999px;padding:.25rem .75rem;font-size:.75rem;color:var(--primary);font-family:'Outfit',sans-serif}
+    .stats-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.5rem}
+    .stats-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+    .stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center}
+    .stat-value{font-size:1.75rem;font-weight:800;line-height:1}
+    .stat-label{font-size:.75rem;color:var(--muted);margin-top:.25rem}
+    .stat-card.total .stat-value{color:var(--primary)}
+    .stat-card.pending .stat-value{color:var(--warning)}
+    .stat-card.progress .stat-value{color:#818CF8}
+    .stat-card.done .stat-value{color:var(--success)}
+    .main{max-width:1200px;margin:0 auto;padding:1.5rem}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+    .filter-tabs{display:flex;gap:.5rem;flex-wrap:wrap}
+    .tab-btn{padding:.4rem 1rem;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.85rem;cursor:pointer;transition:all .2s}
+    .tab-btn.active,.tab-btn:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+    .new-task-btn{padding:.6rem 1.25rem;border-radius:10px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-family:'Tajawal',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:.5rem;transition:opacity .2s,transform .1s}
+    .new-task-btn:hover{opacity:.9;transform:scale(1.02)}
+    .task-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+    .task-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem;cursor:pointer;transition:border-color .2s,transform .15s,box-shadow .2s;display:flex;flex-direction:column;gap:.75rem;text-decoration:none;color:inherit}
+    .task-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 8px 24px rgba(6,182,212,.12)}
+    .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+    .task-title{font-size:1rem;font-weight:700;line-height:1.4}
+    .status-badge{padding:.2rem .6rem;border-radius:999px;font-size:.7rem;font-weight:600;white-space:nowrap;flex-shrink:0}
+    .status-pending{background:rgba(245,158,11,.15);color:var(--warning)}
+    .status-in_progress{background:rgba(129,140,248,.15);color:#818CF8}
+    .status-completed{background:rgba(16,185,129,.15);color:var(--success)}
+    .task-desc{font-size:.85rem;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .card-meta{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.75rem;color:var(--muted)}
+    .meta-item{display:flex;align-items:center;gap:.25rem}
+    .files-badge{display:flex;align-items:center;gap:.25rem;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.2);border-radius:999px;padding:.15rem .5rem;color:var(--secondary);font-size:.7rem}
+    .ai-indicator{display:flex;align-items:center;gap:.25rem;color:var(--primary);font-size:.7rem}
+    .empty-state{grid-column:1/-1;text-align:center;padding:4rem 2rem;color:var(--muted)}
+    .empty-icon{font-size:4rem;margin-bottom:1rem}
+    .empty-state h3{font-size:1.25rem;margin-bottom:.5rem;color:var(--text)}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem;opacity:0;pointer-events:none;transition:opacity .25s}
+    .modal-overlay.open{opacity:1;pointer-events:all}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2rem;width:100%;max-width:520px;transform:translateY(20px);transition:transform .25s}
+    .modal-overlay.open .modal{transform:translateY(0)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+    .modal-title{font-size:1.25rem;font-weight:800}
+    .close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.5rem;line-height:1}
+    .close-btn:hover{color:var(--text)}
+    .form-group{margin-bottom:1.25rem}
+    .form-label{display:block;font-size:.85rem;font-weight:600;margin-bottom:.5rem;color:var(--muted)}
+    .form-input,.form-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s}
+    .form-input:focus,.form-textarea:focus{border-color:var(--primary)}
+    .form-textarea{resize:vertical;min-height:100px}
+    .submit-btn{width:100%;padding:.85rem;border-radius:12px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity .2s}
+    .submit-btn:hover{opacity:.9}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed}
+    .loading-overlay{display:flex;justify-content:center;align-items:center;padding:3rem;grid-column:1/-1}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+    @media(max-width:640px){
+      .stats-inner{grid-template-columns:repeat(2,1fr)}
+      .toolbar{flex-direction:column;align-items:stretch}
+      .new-task-btn{justify-content:center}
+    }
+  </style>
+  <script src="/auth.js"></script>
+  <script src="/notifications.js"></script>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🧩</div>
+      <div class="logo-text">
+        <h1>Arab Annotators</h1>
+        <span>منصة التوصيف والمهام الذكية</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem">
+      <span id="userLabel" style="font-size:.8rem;color:var(--muted)"></span>
+      <span class="provider-badge" id="providerBadge">AI ...</span>
+      <a id="analyticsLink" href="/analytics" style="display:none;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);border-radius:8px;padding:.3rem .75rem;color:var(--primary);font-family:Tajawal,sans-serif;font-size:.8rem;text-decoration:none;">📊 التحليلات</a>
+      <a id="usersLink" href="/users" style="display:none;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.3);border-radius:8px;padding:.3rem .75rem;color:var(--secondary);font-family:Tajawal,sans-serif;font-size:.8rem;text-decoration:none;">👥 المستخدمون</a>
+      <button onclick="AA.logout()" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:.3rem .75rem;color:#FCA5A5;font-family:Tajawal,sans-serif;font-size:.8rem;cursor:pointer;">خروج</button>
+    </div>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-card total"><div class="stat-value" id="statTotal">0</div><div class="stat-label">إجمالي المهام</div></div>
+    <div class="stat-card pending"><div class="stat-value" id="statPending">0</div><div class="stat-label">قيد الانتظار</div></div>
+    <div class="stat-card progress"><div class="stat-value" id="statProgress">0</div><div class="stat-label">جاري التنفيذ</div></div>
+    <div class="stat-card done"><div class="stat-value" id="statDone">0</div><div class="stat-label">مكتملة</div></div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="toolbar">
+    <div class="filter-tabs">
+      <button class="tab-btn active" data-filter="all">الكل</button>
+      <button class="tab-btn" data-filter="pending">قيد الانتظار</button>
+      <button class="tab-btn" data-filter="in_progress">جاري التنفيذ</button>
+      <button class="tab-btn" data-filter="completed">مكتملة</button>
+    </div>
+    <button class="new-task-btn" id="newTaskBtn">+ مهمة جديدة</button>
+  </div>
+  <div class="task-grid" id="taskGrid">
+    <div class="loading-overlay"><div class="spinner"></div></div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">إنشاء مهمة جديدة</h2>
+      <button class="close-btn" id="closeModal">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">عنوان المهمة *</label>
+      <input class="form-input" id="taskTitle" placeholder="مثال: تصنيف جمل النصوص العربية" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">وصف المهمة</label>
+      <textarea class="form-textarea" id="taskDesc" placeholder="اكتب وصفاً تفصيلياً للمهمة ومعايير الإنجاز..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">تعيين إلى (اختياري)</label>
+      <input class="form-input" id="taskAssign" placeholder="اسم المحقق أو البريد الإلكتروني" />
+    </div>
+    <button class="submit-btn" id="createTaskBtn">إنشاء المهمة</button>
+  </div>
+</div>
+
+<script>
+  let allTasks=[], activeFilter='all';
+  const statusLabel={pending:'قيد الانتظار',in_progress:'جاري التنفيذ',completed:'مكتملة'};
+  const statusClass={pending:'status-pending',in_progress:'status-in_progress',completed:'status-completed'};
+  function fmt(iso){return new Date(iso).toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'})}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+  function renderTasks(tasks){
+    const grid=document.getElementById('taskGrid');
+    const filtered=activeFilter==='all'?tasks:tasks.filter(t=>t.status===activeFilter);
+    if(!filtered.length){
+      grid.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><h3>لا توجد مهام${activeFilter!=='all'?' بهذه الحالة':''}</h3><p>ابدأ بإنشاء مهمة جديدة من الزر أعلاه</p></div>`;
+      return;
+    }
+    grid.innerHTML=filtered.map(t=>`
+      <a class="task-card" href="/task/${t.id}">
+        <div class="card-top">
+          <div class="task-title">${esc(t.title)}</div>
+          <span class="status-badge ${statusClass[t.status]}">${statusLabel[t.status]}</span>
+        </div>
+        ${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}
+        <div class="card-meta">
+          <span class="meta-item">📅 ${fmt(t.createdAt)}</span>
+          <div style="display:flex;gap:.5rem;align-items:center">
+            ${t.files.length?`<span class="files-badge">📎 ${t.files.length}</span>`:''}
+            ${t.aiLogs.length?`<span class="ai-indicator">🤖 ${Math.floor(t.aiLogs.length/2)}</span>`:''}
+          </div>
+        </div>
+      </a>`).join('');
+  }
+
+  async function loadData(){
+    try{
+      const [tasksRes,statsRes,provRes]=await Promise.all([
+        AA.fetch('/tasks').then(r=>r.json()),
+        AA.fetch('/api/stats').then(r=>r.json()),
+        AA.fetch('/api/provider').then(r=>r.json()),
+      ]);
+      allTasks=tasksRes;
+      document.getElementById('statTotal').textContent=statsRes.total;
+      document.getElementById('statPending').textContent=statsRes.pending;
+      document.getElementById('statProgress').textContent=statsRes.inProgress;
+      document.getElementById('statDone').textContent=statsRes.completed;
+      document.getElementById('providerBadge').textContent=`${provRes.provider.toUpperCase()} · ${provRes.model}`;
+      renderTasks(allTasks);
+    }catch(e){
+      document.getElementById('taskGrid').innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><h3>خطأ في تحميل البيانات</h3><p>${e.message}</p></div>`;
+    }
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter=btn.dataset.filter;
+      renderTasks(allTasks);
+    });
+  });
+
+  const modal=document.getElementById('modalOverlay');
+  document.getElementById('newTaskBtn').addEventListener('click',()=>modal.classList.add('open'));
+  document.getElementById('closeModal').addEventListener('click',()=>modal.classList.remove('open'));
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
+
+  document.getElementById('createTaskBtn').addEventListener('click',async()=>{
+    const title=document.getElementById('taskTitle').value.trim();
+    const description=document.getElementById('taskDesc').value.trim();
+    const assignedTo=document.getElementById('taskAssign').value.trim();
+    if(!title){alert('العنوان مطلوب');return}
+    const btn=document.getElementById('createTaskBtn');
+    btn.disabled=true;btn.textContent='جاري الإنشاء...';
+    try{
+      const res=await AA.fetch('/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,description,assignedTo:assignedTo||undefined})});
+      const data=await res.json();
+      if(!data.success)throw new Error(data.error);
+      window.location.href=`/task/${data.task.id}`;
+    }catch(e){alert(`خطأ: ${e.message}`)}
+    finally{btn.disabled=false;btn.textContent='إنشاء المهمة'}
+  });
+
+  loadData();
+  setInterval(loadData,30000);
+</script>
+</body>
+</html>

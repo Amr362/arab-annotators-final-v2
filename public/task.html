@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تفاصيل المهمة – Arab Annotators</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#06B6D4;--secondary:#A855F7;
+      --bg:#0B1120;--surface:#111827;--surface2:#1E293B;--surface3:#263148;
+      --border:rgba(255,255,255,0.08);--text:#F1F5F9;--muted:#64748B;
+      --success:#10B981;--warning:#F59E0B;--error:#EF4444;
+    }
+    html,body{height:100%;overflow:hidden}
+    body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+    /* Header */
+    .header{background:linear-gradient(135deg,#0B1120,#1a0533);border-bottom:1px solid var(--border);padding:.75rem 1.25rem;flex-shrink:0}
+    .header-inner{display:flex;align-items:center;gap:1rem}
+    .back-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.4rem .75rem;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.85rem;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:.4rem;transition:all .2s;flex-shrink:0}
+    .back-btn:hover{color:var(--text);border-color:var(--primary)}
+    .header-title{flex:1;min-width:0}
+    .header-title h1{font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .header-title .task-meta{font-size:.75rem;color:var(--muted)}
+    .status-pill{padding:.2rem .65rem;border-radius:999px;font-size:.75rem;font-weight:600;cursor:pointer;flex-shrink:0}
+    .status-pending{background:rgba(245,158,11,.15);color:var(--warning)}
+    .status-in_progress{background:rgba(129,140,248,.15);color:#818CF8}
+    .status-completed{background:rgba(16,185,129,.15);color:var(--success)}
+
+    /* Layout */
+    .layout{flex:1;overflow:hidden;display:flex;gap:0}
+
+    /* Left Panel – Task Info */
+    .info-panel{width:320px;flex-shrink:0;border-left:1px solid var(--border);background:var(--surface);overflow-y:auto;display:flex;flex-direction:column}
+    .panel-section{padding:1.25rem;border-bottom:1px solid var(--border)}
+    .section-title{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem}
+    .info-desc{font-size:.9rem;line-height:1.6;color:var(--text)}
+    .info-empty{font-size:.85rem;color:var(--muted);font-style:italic}
+    .assigned-badge{display:inline-flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.4rem .75rem;font-size:.85rem}
+
+    /* Status change */
+    .status-btns{display:flex;flex-direction:column;gap:.5rem}
+    .status-btn{padding:.5rem .75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Tajawal',sans-serif;font-size:.85rem;cursor:pointer;transition:all .2s;text-align:right}
+    .status-btn:hover{border-color:var(--primary);color:var(--primary)}
+    .status-btn.active{border-color:var(--primary);background:rgba(6,182,212,.1);color:var(--primary)}
+
+    /* Files */
+    .file-list{display:flex;flex-direction:column;gap:.5rem}
+    .file-item{display:flex;align-items:center;gap:.75rem;padding:.6rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:.8rem}
+    .file-icon{font-size:1.2rem;flex-shrink:0}
+    .file-info{flex:1;min-width:0}
+    .file-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+    .file-size{color:var(--muted);font-size:.7rem}
+    .file-link{color:var(--primary);text-decoration:none;font-size:.75rem}
+    .file-link:hover{text-decoration:underline}
+    .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:1.25rem;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+    .upload-zone:hover,.upload-zone.drag{border-color:var(--primary);background:rgba(6,182,212,.05)}
+    .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .upload-icon{font-size:1.5rem;margin-bottom:.5rem}
+    .upload-text{font-size:.8rem;color:var(--muted)}
+    .upload-progress{margin-top:.75rem;display:none}
+    .progress-bar{height:4px;background:var(--surface3);border-radius:999px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:999px;width:0%;transition:width .3s}
+
+    /* Right Panel – AI Chat */
+    .chat-panel{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+    .chat-header{padding:.75rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem;flex-shrink:0}
+    .ai-avatar{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+    .ai-info h3{font-size:.9rem;font-weight:700}
+    .ai-info p{font-size:.72rem;color:var(--muted)}
+    .ai-dot{width:8px;height:8px;background:var(--success);border-radius:50%;flex-shrink:0;margin-right:auto}
+
+    .messages{flex:1;overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:1rem}
+    .messages::-webkit-scrollbar{width:5px}
+    .messages::-webkit-scrollbar-track{background:transparent}
+    .messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:999px}
+
+    .msg{display:flex;gap:.75rem;max-width:85%;animation:fadeUp .3s ease-out}
+    .msg.user{align-self:flex-end;flex-direction:row-reverse}
+    .msg.assistant{align-self:flex-start}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+    .msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+    .msg.user .msg-avatar{background:linear-gradient(135deg,var(--primary),var(--secondary))}
+    .msg.assistant .msg-avatar{background:var(--surface2);border:1px solid var(--border)}
+
+    .msg-bubble{padding:.85rem 1.1rem;border-radius:14px;font-size:.9rem;line-height:1.65;word-wrap:break-word;white-space:pre-wrap}
+    .msg.user .msg-bubble{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;border-radius:14px 14px 0 14px}
+    .msg.assistant .msg-bubble{background:var(--surface2);border:1px solid var(--border);border-radius:14px 14px 14px 0}
+
+    /* Loading dots */
+    .typing-dots{display:flex;gap:4px;align-items:center;padding:.3rem 0}
+    .typing-dots span{width:7px;height:7px;background:var(--muted);border-radius:50%;animation:bounce .8s infinite}
+    .typing-dots span:nth-child(2){animation-delay:.15s}
+    .typing-dots span:nth-child(3){animation-delay:.3s}
+    @keyframes bounce{0%,80%,100%{transform:scale(.6)}40%{transform:scale(1)}}
+
+    /* Input */
+    .chat-input-area{padding:1rem 1.25rem;border-top:1px solid var(--border);flex-shrink:0}
+    .input-row{display:flex;gap:.75rem;align-items:flex-end}
+    .chat-textarea{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:.75rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.95rem;resize:none;outline:none;transition:border-color .2s;max-height:140px;line-height:1.5}
+    .chat-textarea:focus{border-color:var(--primary)}
+    .chat-textarea::placeholder{color:var(--muted)}
+    .send-btn{width:42px;height:42px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s,transform .1s;align-self:flex-end}
+    .send-btn:hover:not(:disabled){opacity:.9;transform:scale(1.05)}
+    .send-btn:disabled{opacity:.4;cursor:not-allowed}
+    .submit-task-btn{width:100%;padding:.65rem;border-radius:10px;border:none;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--success);font-family:'Tajawal',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;margin-top:.75rem;transition:all .2s}
+    .submit-task-btn:hover{background:rgba(16,185,129,.25)}
+    .submit-task-btn:disabled{opacity:.5;cursor:not-allowed}
+
+    /* Welcome message */
+    .welcome-card{background:linear-gradient(135deg,rgba(6,182,212,.08),rgba(168,85,247,.08));border:1px solid rgba(6,182,212,.2);border-radius:14px;padding:1.25rem;text-align:center;margin:auto}
+    .welcome-card .icon{font-size:2.5rem;margin-bottom:.75rem}
+    .welcome-card h3{font-size:1rem;font-weight:700;margin-bottom:.5rem}
+    .welcome-card p{font-size:.85rem;color:var(--muted);line-height:1.6}
+    .quick-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:1rem}
+    .quick-btn{padding:.4rem .85rem;border-radius:999px;border:1px solid rgba(6,182,212,.3);background:transparent;color:var(--primary);font-family:'Tajawal',sans-serif;font-size:.8rem;cursor:pointer;transition:all .2s}
+    .quick-btn:hover{background:rgba(6,182,212,.1)}
+
+    /* Error toast */
+    .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1E293B;border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:.75rem 1.25rem;font-size:.85rem;color:#FCA5A5;z-index:200;display:none;animation:fadeUp .3s ease-out}
+
+    @media(max-width:768px){
+      .info-panel{display:none}
+      .chat-panel{flex:1}
+    }
+  </style>
+  <script src="/auth.js"></script>
+  <script src="/notifications.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-inner">
+    <a class="back-btn" href="/">← لوحة المهام</a>
+    <div class="header-title">
+      <h1 id="headerTitle">جاري التحميل...</h1>
+      <div class="task-meta" id="headerMeta"></div>
+    </div>
+    <span class="status-pill" id="statusPill">...</span>
+    <button onclick="AA.logout()" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:.3rem .65rem;color:#FCA5A5;font-family:Tajawal,sans-serif;font-size:.75rem;cursor:pointer;flex-shrink:0">خروج</button>
+  </div>
+</div>
+
+<!-- Layout -->
+<div class="layout">
+
+  <!-- Left Panel -->
+  <aside class="info-panel">
+    <!-- Description -->
+    <div class="panel-section">
+      <div class="section-title">📝 الوصف</div>
+      <div id="taskDesc" class="info-empty">لم يتم إضافة وصف</div>
+    </div>
+
+    <!-- Assignment -->
+    <div class="panel-section">
+      <div class="section-title">👤 المعين إليه</div>
+      <div id="taskAssigned"></div>
+    </div>
+
+    <!-- Status Control -->
+    <div class="panel-section">
+      <div class="section-title">🔄 تغيير الحالة</div>
+      <div class="status-btns">
+        <button class="status-btn" data-status="pending">⏳ قيد الانتظار</button>
+        <button class="status-btn" data-status="in_progress">⚡ جاري التنفيذ</button>
+        <button class="status-btn" data-status="completed">✅ مكتملة</button>
+      </div>
+    </div>
+
+    <!-- Files -->
+    <div class="panel-section" style="flex:1">
+      <div class="section-title">📎 الملفات</div>
+      <div id="fileList" class="file-list" style="margin-bottom:.75rem"></div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.csv">
+        <div class="upload-icon">☁️</div>
+        <div class="upload-text">اسحب ملفًا أو انقر للرفع<br><small>صورة، PDF، TXT، CSV (حتى 10MB)</small></div>
+        <div class="upload-progress" id="uploadProgress">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Panel – AI Chat -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="ai-avatar">🤖</div>
+      <div class="ai-info">
+        <h3>AI Assistant</h3>
+        <p id="aiProviderLabel">جاري التحميل...</p>
+      </div>
+      <div class="ai-dot"></div>
+    <a id="annotateLink" href="#"
+       style="margin-right:auto;padding:.35rem .9rem;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-family:Tajawal,sans-serif;font-size:.8rem;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:.35rem;">
+      🏷️ بدء التوصيف
+    </a>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="welcome-card" id="welcomeCard">
+        <div class="icon">🤖</div>
+        <h3>مساعد المهام الذكي</h3>
+        <p>أنا هنا لمساعدتك في فهم وتنفيذ هذه المهمة بدقة عالية. اسألني أي شيء!</p>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="quickAsk('اشرح لي هذه المهمة بالتفصيل')">🔍 اشرح المهمة</button>
+          <button class="quick-btn" onclick="quickAsk('ما هي معايير الجودة لهذه المهمة؟')">✅ معايير الجودة</button>
+          <button class="quick-btn" onclick="quickAsk('أعطني مثالاً عملياً على طريقة التوصيف')">💡 مثال عملي</button>
+          <button class="quick-btn" onclick="quickAsk('كيف أتعامل مع الحالات الصعبة؟')">❓ الحالات الصعبة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="input-row">
+        <textarea class="chat-textarea" id="chatInput" placeholder="اسأل AI عن المهمة... (Enter للإرسال)" rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" title="إرسال">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        </button>
+      </div>
+      <button class="submit-task-btn" id="submitTaskBtn">✅ تسليم المهمة كمكتملة</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ────────────────────────────────────
+  const taskId  = location.pathname.split('/').pop();
+  let task      = null;
+  let chatHistory = [];
+  let isLoading = false;
+
+  const statusLabel = {pending:'قيد الانتظار', in_progress:'جاري التنفيذ', completed:'مكتملة'};
+  const statusClass = {pending:'status-pending', in_progress:'status-in_progress', completed:'status-completed'};
+  const fileIcon    = m => m.startsWith('image/')? '🖼️' : m==='application/pdf'? '📄' : '📝';
+  const fmtSize     = b => b<1024?`${b}B`:b<1048576?`${(b/1024).toFixed(1)}KB`:`${(b/1048576).toFixed(1)}MB`;
+  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+  // ── Load Task ────────────────────────────────
+  async function loadTask() {
+    try {
+      const res  = await AA.fetch(`/tasks/${taskId}`);
+      if (!res.ok) throw new Error('المهمة غير موجودة');
+      task = await res.json();
+      renderTask();
+    } catch(e) { showToast(e.message); }
+  }
+
+  function renderTask() {
+    document.getElementById('headerTitle').textContent = task.title;
+    document.getElementById('annotateLink').href = `/annotate/${task.id}`;
+    document.getElementById('headerMeta').textContent  =
+      `#${task.id} · ${new Date(task.createdAt).toLocaleDateString('ar-EG')}`;
+
+    const pill = document.getElementById('statusPill');
+    pill.textContent  = statusLabel[task.status];
+    pill.className    = `status-pill ${statusClass[task.status]}`;
+
+    const desc = document.getElementById('taskDesc');
+    if (task.description) {
+      desc.className   = 'info-desc';
+      desc.textContent = task.description;
+    }
+
+    const assigned = document.getElementById('taskAssigned');
+    assigned.innerHTML = task.assignedTo
+      ? `<div class="assigned-badge">👤 ${esc(task.assignedTo)}</div>`
+      : `<div class="info-empty">لم يتم التعيين</div>`;
+
+    // Status buttons
+    document.querySelectorAll('.status-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.status === task.status);
+    });
+
+    renderFiles();
+    updateSubmitBtn();
+  }
+
+  function renderFiles() {
+    const list = document.getElementById('fileList');
+    if (!task.files.length) { list.innerHTML = ''; return; }
+    list.innerHTML = task.files.map(f => `
+      <div class="file-item">
+        <span class="file-icon">${fileIcon(f.mimetype)}</span>
+        <div class="file-info">
+          <div class="file-name">${esc(f.originalName)}</div>
+          <div class="file-size">${fmtSize(f.size)}</div>
+        </div>
+        <a href="${f.url}" target="_blank" class="file-link">فتح</a>
+      </div>`).join('');
+  }
+
+  function updateSubmitBtn() {
+    const btn = document.getElementById('submitTaskBtn');
+    btn.disabled = task.status === 'completed';
+    btn.textContent = task.status === 'completed' ? '✅ المهمة مكتملة بالفعل' : '✅ تسليم المهمة كمكتملة';
+  }
+
+  // ── Status Change ────────────────────────────
+  document.querySelectorAll('.status-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        const res  = await AA.fetch(`/tasks/${taskId}`, {
+          method: 'PUT', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ status: btn.dataset.status }),
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error);
+        task = data.task;
+        renderTask();
+        showToast('تم تغيير الحالة ✓', 'success');
+      } catch(e) { showToast(e.message); }
+    });
+  });
+
+  // ── Submit Task ──────────────────────────────
+  document.getElementById('submitTaskBtn').addEventListener('click', async () => {
+    if (!confirm('هل أنت متأكد من تسليم المهمة كمكتملة؟')) return;
+    try {
+      const res  = await AA.fetch(`/tasks/${taskId}/submit`, { method:'POST' });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+      task = data.task;
+      renderTask();
+      addSystemMessage('🎉 تم تسليم المهمة بنجاح! المهمة الآن في حالة مكتملة.');
+    } catch(e) { showToast(e.message); }
+  });
+
+  // ── File Upload ──────────────────────────────
+  const fileInput    = document.getElementById('fileInput');
+  const uploadZone   = document.getElementById('uploadZone');
+  const uploadProg   = document.getElementById('uploadProgress');
+  const progressFill = document.getElementById('progressFill');
+
+  fileInput.addEventListener('change', () => fileInput.files[0] && uploadFile(fileInput.files[0]));
+
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+  });
+
+  async function uploadFile(file) {
+    uploadProg.style.display = 'block';
+    progressFill.style.width = '30%';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      progressFill.style.width = '60%';
+      const res  = await AA.fetch(`/tasks/${taskId}/upload`, { method:'POST', body:fd });
+      progressFill.style.width = '90%';
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+      task.files.push(data.file);
+      renderFiles();
+      progressFill.style.width = '100%';
+      setTimeout(() => { uploadProg.style.display='none'; progressFill.style.width='0%'; }, 600);
+      showToast(`تم رفع ${file.name} ✓`, 'success');
+      // Notify AI
+      addSystemMessage(`📎 تم رفع ملف: ${file.name}. يمكنك الآن سؤال AI عنه.`);
+    } catch(e) {
+      uploadProg.style.display = 'none'; progressFill.style.width = '0%';
+      showToast(`خطأ في الرفع: ${e.message}`);
+    }
+    fileInput.value = '';
+  }
+
+  // ── AI Chat ──────────────────────────────────
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn   = document.getElementById('sendBtn');
+  const messages  = document.getElementById('messages');
+
+  chatInput.addEventListener('input', () => {
+    chatInput.style.height = 'auto';
+    chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + 'px';
+  });
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  sendBtn.addEventListener('click', sendMessage);
+
+  function quickAsk(text) {
+    chatInput.value = text;
+    sendMessage();
+  }
+
+  async function sendMessage() {
+    const msg = chatInput.value.trim();
+    if (!msg || isLoading) return;
+
+    // Remove welcome card
+    const wc = document.getElementById('welcomeCard');
+    if (wc) wc.remove();
+
+    appendMessage('user', msg);
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    chatHistory.push({ role:'user', content:msg });
+
+    isLoading = true;
+    sendBtn.disabled = true;
+    const loadingId = appendLoading();
+
+    try {
+      const res  = await AA.fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ message:msg, taskId, history: chatHistory.slice(-10) }),
+      });
+      const data = await res.json();
+      removeEl(loadingId);
+
+      if (!data.success) throw new Error(data.error);
+
+      appendMessage('assistant', data.response);
+      chatHistory.push({ role:'assistant', content:data.response });
+    } catch(e) {
+      removeEl(loadingId);
+      appendMessage('assistant', `❌ خطأ: ${e.message}`);
+    } finally {
+      isLoading = false;
+      sendBtn.disabled = false;
+      chatInput.focus();
+    }
+  }
+
+  function appendMessage(role, content) {
+    const id  = 'msg-' + Date.now() + Math.random();
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    div.id = id;
+
+    const avatar = role === 'user' ? '👤' : '🤖';
+    // Simple markdown: bold, headers, code
+    const html = content
+      .replace(/```([\s\S]*?)```/g, '<code style="display:block;background:#1E293B;border-radius:6px;padding:.5rem .75rem;font-family:monospace;font-size:.82rem;margin:.25rem 0;white-space:pre-wrap">$1</code>')
+      .replace(/`([^`]+)`/g, '<code style="background:#1E293B;border-radius:4px;padding:.1rem .35rem;font-family:monospace;font-size:.85rem">$1</code>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--primary)">$1</strong>')
+      .replace(/^### (.*)/gm, '<h4 style="color:var(--primary);margin:.5rem 0 .25rem">$1</h4>')
+      .replace(/^## (.*)/gm, '<h3 style="color:var(--primary);margin:.5rem 0 .25rem">$1</h3>');
+
+    div.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div class="msg-bubble">${html}</div>`;
+
+    messages.appendChild(div);
+    scrollDown();
+    return id;
+  }
+
+  function appendLoading() {
+    const id  = 'loading-' + Date.now();
+    const div = document.createElement('div');
+    div.className = 'msg assistant'; div.id = id;
+    div.innerHTML = `
+      <div class="msg-avatar">🤖</div>
+      <div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+    messages.appendChild(div);
+    scrollDown();
+    return id;
+  }
+
+  function addSystemMessage(text) {
+    const div = document.createElement('div');
+    div.style.cssText = 'text-align:center;font-size:.78rem;color:var(--muted);padding:.5rem;';
+    div.textContent = text;
+    messages.appendChild(div);
+    scrollDown();
+  }
+
+  function removeEl(id) { const el = document.getElementById(id); if (el) el.remove(); }
+  function scrollDown() { setTimeout(() => messages.scrollTo({ top:messages.scrollHeight, behavior:'smooth' }), 50); }
+
+  // ── AI Provider Label ────────────────────────
+  async function loadProvider() {
+    try {
+      const p = await AA.fetch('/api/provider').then(r=>r.json());
+      document.getElementById('aiProviderLabel').textContent = `${p.provider} · ${p.model}`;
+    } catch {}
+  }
+
+  // ── Toast ────────────────────────────────────
+  function showToast(msg, type='error') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    t.style.borderColor = type === 'success' ? 'rgba(16,185,129,.4)' : 'rgba(239,68,68,.4)';
+    t.style.color       = type === 'success' ? '#6EE7B7' : '#FCA5A5';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display='none'; }, 3000);
+  }
+
+  // ── Init ─────────────────────────────────────
+  loadTask();
+  loadProvider();
+</script>
+</body>
+</html>

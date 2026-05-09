@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول – Arab Annotators</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#06B6D4;--secondary:#A855F7;
+      --bg:#0B1120;--surface:#111827;--surface2:#1E293B;
+      --border:rgba(255,255,255,0.08);--text:#F1F5F9;--muted:#64748B;--error:#EF4444;
+    }
+    body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+
+    /* Animated background */
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(168,85,247,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(6,182,212,0.08) 0%,transparent 60%);pointer-events:none}
+
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem 2rem;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.4)}
+
+    .logo{text-align:center;margin-bottom:2rem}
+    .logo-icon{width:60px;height:60px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:1.75rem;margin-bottom:1rem}
+    .logo h1{font-size:1.4rem;font-weight:800}
+    .logo p{font-size:.85rem;color:var(--muted);margin-top:.25rem}
+
+    .form-group{margin-bottom:1.25rem}
+    .form-label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:.5rem}
+    .form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:1rem;outline:none;transition:border-color .2s}
+    .form-input:focus{border-color:var(--primary)}
+    .form-input::placeholder{color:var(--muted)}
+
+    .login-btn{width:100%;padding:.9rem;border-radius:12px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;margin-top:.5rem}
+    .login-btn:hover:not(:disabled){opacity:.9;transform:scale(1.01)}
+    .login-btn:disabled{opacity:.5;cursor:not-allowed}
+
+    .error-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:.75rem 1rem;font-size:.85rem;color:#FCA5A5;margin-bottom:1rem;display:none}
+    .error-box.show{display:block}
+
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spinner-sm{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:.5rem}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">🧩</div>
+      <h1>Arab Annotators</h1>
+      <p>منصة التوصيف والمهام الذكية</p>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="form-group">
+      <label class="form-label">اسم المستخدم</label>
+      <input class="form-input" id="username" type="text" placeholder="admin" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">كلمة المرور</label>
+      <input class="form-input" id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+
+    <button class="login-btn" id="loginBtn">تسجيل الدخول</button>
+  </div>
+
+  <script>
+    // Already logged in? redirect
+    if (localStorage.getItem('aa_token')) {
+      window.location.href = '/';
+    }
+
+    const loginBtn  = document.getElementById('loginBtn');
+    const errorBox  = document.getElementById('errorBox');
+    const usernameEl= document.getElementById('username');
+    const passwordEl= document.getElementById('password');
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('show');
+    }
+
+    async function doLogin() {
+      const username = usernameEl.value.trim();
+      const password = passwordEl.value;
+      if (!username || !password) { showError('يرجى إدخال اسم المستخدم وكلمة المرور'); return; }
+
+      loginBtn.disabled = true;
+      loginBtn.innerHTML = 'جاري الدخول<span class="spinner-sm"></span>';
+      errorBox.classList.remove('show');
+
+      try {
+        const res  = await fetch('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.error);
+
+        localStorage.setItem('aa_token', data.token);
+        localStorage.setItem('aa_user',  JSON.stringify(data.user));
+        window.location.href = '/';
+      } catch(e) {
+        showError(e.message || 'حدث خطأ، حاول مجدداً');
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = 'تسجيل الدخول';
+      }
+    }
+
+    loginBtn.addEventListener('click', doLogin);
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    usernameEl.focus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>واجهة التوصيف – Arab Annotators</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+  <script src="/auth.js"></script>
+  <script src="/notifications.js"></script>
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#06B6D4;--secondary:#A855F7;
+      --bg:#0B1120;--surface:#111827;--surface2:#1E293B;--surface3:#263148;
+      --border:rgba(255,255,255,0.08);--text:#F1F5F9;--muted:#64748B;
+      --success:#10B981;--warning:#F59E0B;--error:#EF4444;
+    }
+    body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+    /* ── Header ─────────── */
+    .header{background:linear-gradient(135deg,#0B1120,#1a0533);border-bottom:1px solid var(--border);padding:.75rem 1.25rem;display:flex;align-items:center;gap:1rem;flex-shrink:0}
+    .back-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.4rem .75rem;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.85rem;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:.4rem;transition:all .2s;flex-shrink:0}
+    .back-btn:hover{color:var(--text);border-color:var(--primary)}
+    .task-info{flex:1;min-width:0}
+    .task-info h1{font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .task-info p{font-size:.72rem;color:var(--muted)}
+    .header-actions{display:flex;gap:.5rem;align-items:center;flex-shrink:0}
+    .export-btn{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);border-radius:8px;padding:.35rem .75rem;color:var(--success);font-family:'Tajawal',sans-serif;font-size:.8rem;cursor:pointer;text-decoration:none;transition:all .2s}
+    .export-btn:hover{background:rgba(16,185,129,.2)}
+    .logout-btn{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:.35rem .65rem;color:#FCA5A5;font-family:'Tajawal',sans-serif;font-size:.75rem;cursor:pointer}
+
+    /* ── Progress Bar ────── */
+    .progress-section{background:var(--surface);border-bottom:1px solid var(--border);padding:.75rem 1.5rem}
+    .progress-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;font-size:.82rem}
+    .progress-label{color:var(--muted)}
+    .progress-count{font-weight:700;color:var(--primary)}
+    .progress-track{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:999px;transition:width .4s ease}
+    .progress-stats{display:flex;gap:1rem;margin-top:.5rem;font-size:.75rem;color:var(--muted)}
+    .stat-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:.35rem}
+
+    /* ── Main Layout ─────── */
+    .main{flex:1;display:flex;flex-direction:column;align-items:center;padding:1.5rem 1rem;gap:1.25rem;max-width:800px;width:100%;margin:0 auto}
+
+    /* ── Item Card ─────────── */
+    .item-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.75rem;transition:border-color .2s}
+    .item-card.animating{animation:slideIn .25s ease-out}
+    @keyframes slideIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .item-counter{font-size:.78rem;color:var(--muted);font-family:'Outfit',sans-serif;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+    .item-type-badge{background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.25);border-radius:999px;padding:.15rem .6rem;color:var(--secondary);font-size:.7rem}
+    .item-content{font-size:1.25rem;line-height:1.8;font-weight:500;color:var(--text);padding:1rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:.5rem 0 1.25rem;word-break:break-word;min-height:80px}
+    .item-content.rtl-text{direction:rtl;text-align:right}
+
+    /* ── Label Buttons ─────── */
+    .labels-section{margin-bottom:1rem}
+    .labels-title{font-size:.78rem;color:var(--muted);margin-bottom:.6rem;display:flex;align-items:center;justify-content:space-between}
+    .kbd-hint{font-family:'Outfit',sans-serif;font-size:.7rem;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:.1rem .35rem}
+    .labels-grid{display:flex;flex-wrap:wrap;gap:.6rem}
+    .label-btn{
+      padding:.65rem 1.25rem;border-radius:10px;border:2px solid var(--border);
+      background:var(--surface2);color:var(--text);font-family:'Tajawal',sans-serif;
+      font-size:.95rem;font-weight:600;cursor:pointer;transition:all .15s;
+      display:flex;align-items:center;gap:.5rem;position:relative;
+    }
+    .label-btn:hover{border-color:var(--primary);background:rgba(6,182,212,.08);transform:scale(1.02)}
+    .label-btn.selected{border-color:var(--primary);background:rgba(6,182,212,.15);color:var(--primary)}
+    .label-btn.sentiment-pos.selected{border-color:var(--success);background:rgba(16,185,129,.15);color:var(--success)}
+    .label-btn.sentiment-neg.selected{border-color:var(--error);background:rgba(239,68,68,.15);color:var(--error)}
+    .label-btn.sentiment-neu.selected{border-color:var(--warning);background:rgba(245,158,11,.15);color:var(--warning)}
+    .label-btn.toxic.selected{border-color:var(--error);background:rgba(239,68,68,.15);color:var(--error)}
+    .label-btn.not-toxic.selected{border-color:var(--success);background:rgba(16,185,129,.15);color:var(--success)}
+    .key-badge{font-family:'Outfit',sans-serif;font-size:.65rem;background:rgba(255,255,255,.08);border-radius:4px;padding:.1rem .3rem;min-width:18px;text-align:center}
+
+    /* ── Note Field ─────────── */
+    .note-field{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.65rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.9rem;resize:none;outline:none;transition:border-color .2s;margin-top:.75rem}
+    .note-field:focus{border-color:var(--primary)}
+    .note-field::placeholder{color:var(--muted)}
+
+    /* ── Action Bar ─────────── */
+    .action-bar{width:100%;display:flex;gap:.75rem;align-items:center}
+    .nav-btn{padding:.65rem 1.1rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.9rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.4rem}
+    .nav-btn:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+    .nav-btn:disabled{opacity:.35;cursor:not-allowed}
+    .skip-btn{padding:.65rem 1.1rem;border-radius:10px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);color:var(--warning);font-family:'Tajawal',sans-serif;font-size:.9rem;cursor:pointer;transition:all .2s}
+    .skip-btn:hover{background:rgba(245,158,11,.15)}
+    .submit-btn{flex:1;padding:.75rem 1.5rem;border-radius:12px;border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:.5rem}
+    .submit-btn:hover:not(:disabled){opacity:.9;transform:scale(1.01)}
+    .submit-btn:disabled{opacity:.4;cursor:not-allowed}
+
+    /* ── Keyboard Shortcuts Panel ── */
+    .shortcuts-panel{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem 1.25rem}
+    .shortcuts-title{font-size:.78rem;color:var(--muted);margin-bottom:.6rem;font-weight:600}
+    .shortcuts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.4rem}
+    .shortcut{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--muted)}
+    .shortcut kbd{font-family:'Outfit',sans-serif;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:.15rem .45rem;font-size:.72rem;color:var(--text)}
+
+    /* ── Upload Items Panel ── */
+    .upload-panel{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+    .upload-title{font-size:.9rem;font-weight:700;margin-bottom:.75rem}
+    .upload-tabs{display:flex;gap:.4rem;margin-bottom:.75rem}
+    .upload-tab{padding:.35rem .85rem;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.82rem;cursor:pointer;transition:all .2s}
+    .upload-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+    .upload-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.75rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.85rem;resize:vertical;min-height:100px;outline:none;transition:border-color .2s;direction:rtl}
+    .upload-textarea:focus{border-color:var(--primary)}
+    .type-select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.65rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.9rem;outline:none;margin-bottom:.75rem}
+    .labels-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.65rem 1rem;color:var(--text);font-family:'Tajawal',sans-serif;font-size:.85rem;outline:none;margin-bottom:.75rem;transition:border-color .2s}
+    .labels-input:focus{border-color:var(--primary)}
+    .import-btn{width:100%;padding:.7rem;border-radius:10px;border:none;background:var(--primary);color:#fff;font-family:'Tajawal',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s}
+    .import-btn:hover{opacity:.9}
+    .import-btn:disabled{opacity:.4;cursor:not-allowed}
+
+    /* ── Empty / Done states ── */
+    .state-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:3rem 2rem;text-align:center}
+    .state-icon{font-size:3.5rem;margin-bottom:1rem}
+    .state-card h2{font-size:1.25rem;font-weight:800;margin-bottom:.5rem}
+    .state-card p{font-size:.9rem;color:var(--muted);line-height:1.6}
+    .state-actions{display:flex;gap:.75rem;justify-content:center;margin-top:1.25rem;flex-wrap:wrap}
+    .state-btn{padding:.6rem 1.25rem;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Tajawal',sans-serif;font-size:.9rem;cursor:pointer;text-decoration:none;transition:all .2s}
+    .state-btn:hover{border-color:var(--primary);color:var(--primary)}
+    .state-btn.primary{background:linear-gradient(135deg,var(--primary),var(--secondary));border:none;color:#fff;font-weight:700}
+
+    /* ── Toast ── */
+    .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);padding:.65rem 1.25rem;border-radius:10px;font-size:.85rem;z-index:200;display:none;animation:slideIn .3s ease-out;white-space:nowrap}
+    .toast.success{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6EE7B7}
+    .toast.error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#FCA5A5}
+
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spinner-sm{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+
+    @media(max-width:600px){
+      .shortcuts-panel{display:none}
+      .item-content{font-size:1.1rem}
+      .label-btn{font-size:.85rem;padding:.55rem .9rem}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <a class="back-btn" id="backBtn" href="/">← المهام</a>
+  <div class="task-info">
+    <h1 id="taskTitle">جاري التحميل...</h1>
+    <p id="taskMeta"></p>
+  </div>
+  <div class="header-actions">
+    <a class="export-btn" id="exportJson" href="#" target="_blank">⬇ JSON</a>
+    <a class="export-btn" id="exportCsv"  href="#" target="_blank">⬇ CSV</a>
+    <button class="logout-btn" onclick="AA.logout()">خروج</button>
+  </div>
+</div>
+
+<!-- Progress -->
+<div class="progress-section">
+  <div class="progress-meta">
+    <span class="progress-label">التقدم</span>
+    <span class="progress-count" id="progressCount">0 / 0</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-stats">
+    <span><span class="stat-dot" style="background:var(--success)"></span><span id="statDone">0</span> مكتمل</span>
+    <span><span class="stat-dot" style="background:var(--muted)"></span><span id="statRemaining">0</span> متبقي</span>
+    <span><span class="stat-dot" style="background:var(--primary)"></span><span id="statPercent">0</span>%</span>
+  </div>
+</div>
+
+<!-- Main -->
+<main class="main" id="mainArea">
+  <div class="state-card">
+    <div class="state-icon">⏳</div>
+    <h2>جاري التحميل...</h2>
+  </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────
+const taskId   = location.pathname.split('/')[2];
+let items      = [];
+let current    = 0;
+let selected   = null;
+let submitting = false;
+let taskData   = null;
+let taskLabels = [];
+let taskType   = 'classification';
+
+// ── Load ──────────────────────────────────────
+async function init() {
+  // Load task info
+  const tRes  = await AA.fetch(`/tasks/${taskId}`);
+  if (!tRes?.ok) return showState('error', 'المهمة غير موجودة');
+  taskData = await tRes.json();
+
+  document.getElementById('taskTitle').textContent = taskData.title;
+  document.getElementById('taskMeta').textContent  = taskData.description || '';
+  document.getElementById('backBtn').href          = `/task/${taskId}`;
+  document.getElementById('exportJson').href       = `/tasks/${taskId}/export?format=json`;
+  document.getElementById('exportCsv').href        = `/tasks/${taskId}/export?format=csv`;
+
+  // Load items
+  const iRes  = await AA.fetch(`/tasks/${taskId}/items`);
+  const iData = await iRes.json();
+
+  if (!iData.items?.length) {
+    return renderUploadPanel();
+  }
+
+  items      = iData.items;
+  taskType   = items[0]?.type   || 'classification';
+  taskLabels = items[0]?.labels || getDefaultLabels(taskType);
+
+  updateProgress(iData.progress);
+
+  if (iData.progress.completed >= iData.progress.total) {
+    return showDoneState(iData.progress);
+  }
+
+  // Find first unannotated (skip to it)
+  const annRes  = await AA.fetch(`/tasks/${taskId}/annotations`);
+  const annData = await annRes.json();
+  const annotatedIds = new Set(annData.annotations.map(a => a.itemId));
+  const firstPending = items.findIndex(i => !annotatedIds.has(i.id));
+  current = firstPending >= 0 ? firstPending : 0;
+
+  renderAnnotationUI();
+}
+
+function getDefaultLabels(type) {
+  const defaults = {
+    sentiment:      ['إيجابي', 'سلبي', 'محايد'],
+    toxicity:       ['مسيء', 'غير مسيء'],
+    classification: ['صحيح', 'خاطئ'],
+    relevance:      ['ذو صلة', 'غير ذي صلة', 'جزئياً'],
+  };
+  return defaults[type] || ['نعم', 'لا'];
+}
+
+// ── Render Annotation UI ──────────────────────
+function renderAnnotationUI() {
+  const main = document.getElementById('mainArea');
+  main.innerHTML = `
+    <div class="item-card" id="itemCard">
+      <div class="item-counter">
+        <span id="itemNum">عنصر 1</span>
+        <span class="item-type-badge" id="typeBadge">${taskType}</span>
+      </div>
+      <div class="item-content rtl-text" id="itemContent"></div>
+
+      <div class="labels-section">
+        <div class="labels-title">
+          <span>اختر التصنيف:</span>
+          <span class="kbd-hint">مفاتيح 1-${taskLabels.length}</span>
+        </div>
+        <div class="labels-grid" id="labelsGrid"></div>
+      </div>
+
+      <textarea class="note-field" id="noteField" rows="2" placeholder="ملاحظة اختيارية (اضغط N للتركيز)..."></textarea>
+    </div>
+
+    <div class="action-bar">
+      <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">→ السابق</button>
+      <button class="skip-btn" onclick="skipItem()">تخطي ⏭</button>
+      <button class="submit-btn" id="submitBtn" onclick="submitAnnotation()">
+        حفظ التوصيف ✓
+      </button>
+      <button class="nav-btn" id="nextBtn" onclick="navigate(1)">التالي ←</button>
+    </div>
+
+    <div class="shortcuts-panel">
+      <div class="shortcuts-title">⌨️ اختصارات لوحة المفاتيح</div>
+      <div class="shortcuts-grid">
+        <div class="shortcut"><kbd>1-${taskLabels.length}</kbd> تحديد تصنيف</div>
+        <div class="shortcut"><kbd>Enter</kbd> حفظ</div>
+        <div class="shortcut"><kbd>→</kbd> التالي</div>
+        <div class="shortcut"><kbd>←</kbd> السابق</div>
+        <div class="shortcut"><kbd>Space</kbd> تخطي</div>
+        <div class="shortcut"><kbd>N</kbd> ملاحظة</div>
+      </div>
+    </div>`;
+
+  renderItem();
+  setupKeyboard();
+}
+
+// ── Render Current Item ───────────────────────
+function renderItem() {
+  if (!items.length) return;
+  const item = items[current];
+  selected = null;
+
+  const card = document.getElementById('itemCard');
+  card.classList.remove('animating');
+  void card.offsetWidth; // force reflow
+  card.classList.add('animating');
+
+  document.getElementById('itemNum').textContent =
+    `عنصر ${current + 1} من ${items.length}`;
+  document.getElementById('typeBadge').textContent = item.type || taskType;
+  document.getElementById('itemContent').textContent = item.content;
+  document.getElementById('noteField').value = '';
+
+  const labels = item.labels?.length ? item.labels : taskLabels;
+  const labelClasses = {
+    'إيجابي':'sentiment-pos', 'سلبي':'sentiment-neg', 'محايد':'sentiment-neu',
+    'مسيء':'toxic', 'غير مسيء':'not-toxic',
+  };
+
+  document.getElementById('labelsGrid').innerHTML = labels.map((lbl, i) => `
+    <button class="label-btn ${labelClasses[lbl]||''}"
+            data-label="${esc(lbl)}"
+            onclick="selectLabel('${esc(lbl)}', this)">
+      <span class="key-badge">${i+1}</span>
+      ${esc(lbl)}
+    </button>`).join('');
+
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === items.length - 1;
+  document.getElementById('submitBtn').disabled = true;
+}
+
+function selectLabel(label, btn) {
+  document.querySelectorAll('.label-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selected = label;
+  document.getElementById('submitBtn').disabled = false;
+}
+
+// ── Submit ────────────────────────────────────
+async function submitAnnotation() {
+  if (!selected || submitting) return;
+  const item = items[current];
+  const note = document.getElementById('noteField').value.trim();
+
+  submitting = true;
+  const btn  = document.getElementById('submitBtn');
+  btn.innerHTML = '<span class="spinner-sm"></span> جاري الحفظ...';
+  btn.disabled  = true;
+
+  try {
+    const res  = await AA.fetch(`/tasks/${taskId}/annotate`, {
+      method: 'POST',
+      body:   JSON.stringify({ itemId: item.id, label: selected, note }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    updateProgress(data.progress);
+    showToast(`✓ تم تصنيف العنصر: ${selected}`, 'success');
+
+    // Auto-advance
+    if (current < items.length - 1) {
+      current++;
+      renderItem();
+    } else if (data.progress.completed >= data.progress.total) {
+      showDoneState(data.progress);
+    } else {
+      showToast('🎉 انتهيت من كل العناصر!', 'success');
+    }
+  } catch(e) {
+    showToast('خطأ: ' + e.message, 'error');
+  } finally {
+    submitting  = false;
+    const newBtn = document.getElementById('submitBtn');
+    if (newBtn) { newBtn.innerHTML = 'حفظ التوصيف ✓'; newBtn.disabled = !selected; }
+  }
+}
+
+function skipItem() {
+  if (current < items.length - 1) { current++; renderItem(); }
+  else showToast('هذا آخر عنصر', 'error');
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= items.length) return;
+  current = next;
+  renderItem();
+}
+
+// ── Keyboard ──────────────────────────────────
+function setupKeyboard() {
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    const labels = items[current]?.labels?.length ? items[current].labels : taskLabels;
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      navigate(e.key === 'ArrowLeft' ? 1 : -1);
+    } else if (e.key === 'Enter' && selected) {
+      e.preventDefault();
+      submitAnnotation();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      skipItem();
+    } else if (e.key.toLowerCase() === 'n') {
+      document.getElementById('noteField')?.focus();
+    } else {
+      const n = parseInt(e.key);
+      if (n >= 1 && n <= labels.length) {
+        const btn = document.querySelectorAll('.label-btn')[n - 1];
+        if (btn) { selectLabel(btn.dataset.label, btn); }
+      }
+    }
+  });
+}
+
+// ── Done State ────────────────────────────────
+function showDoneState(progress) {
+  document.getElementById('mainArea').innerHTML = `
+    <div class="state-card">
+      <div class="state-icon">🎉</div>
+      <h2>اكتمل التوصيف!</h2>
+      <p>تم الانتهاء من تصنيف ${progress.completed} عنصراً بنجاح.</p>
+      <div class="state-actions">
+        <a class="state-btn" href="/tasks/${taskId}/export?format=json" target="_blank">⬇ تصدير JSON</a>
+        <a class="state-btn" href="/tasks/${taskId}/export?format=csv"  target="_blank">⬇ تصدير CSV</a>
+        <a class="state-btn primary" href="/task/${taskId}">العودة للمهمة</a>
+      </div>
+    </div>`;
+}
+
+// ── Upload Panel (no items yet) ───────────────
+function renderUploadPanel() {
+  document.getElementById('mainArea').innerHTML = `
+    <div class="state-card" style="text-align:right;padding:1.5rem">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div class="state-icon">📝</div>
+        <h2>لا توجد عناصر للتوصيف</h2>
+        <p style="color:var(--muted);font-size:.9rem">أضف العناصر التي تريد تصنيفها</p>
+      </div>
+    </div>
+
+    <div class="upload-panel">
+      <div class="upload-title">📥 إضافة عناصر للتوصيف</div>
+
+      <label style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:.4rem">نوع التوصيف</label>
+      <select class="type-select" id="typeSelect" onchange="updateLabelsHint()">
+        <option value="sentiment">تحليل المشاعر (Sentiment)</option>
+        <option value="toxicity">كشف المحتوى المسيء (Toxicity)</option>
+        <option value="classification">تصنيف مخصص</option>
+        <option value="relevance">مدى الصلة (Relevance)</option>
+      </select>
+
+      <label style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:.4rem">التسميات (مفصولة بفاصلة)</label>
+      <input class="labels-input" id="labelsInput" placeholder="مثال: إيجابي, سلبي, محايد" value="إيجابي, سلبي, محايد" />
+
+      <div class="upload-tabs">
+        <button class="upload-tab active" data-tab="text" onclick="switchTab('text',this)">نص مباشر</button>
+        <button class="upload-tab" data-tab="csv" onclick="switchTab('csv',this)">CSV</button>
+        <button class="upload-tab" data-tab="json" onclick="switchTab('json',this)">JSON</button>
+      </div>
+
+      <div id="tab-text">
+        <textarea class="upload-textarea" id="textInput" placeholder="اكتب أو الصق النصوص هنا، كل سطر = عنصر واحد&#10;&#10;مثال:&#10;هذا المنتج رائع جداً&#10;الخدمة كانت سيئة&#10;لا بأس به"></textarea>
+      </div>
+      <div id="tab-csv" style="display:none">
+        <textarea class="upload-textarea" id="csvInput" placeholder='محتوى CSV (العمود الأول = النص):&#10;&#10;"الجملة الأولى"&#10;"الجملة الثانية"&#10;...'></textarea>
+      </div>
+      <div id="tab-json" style="display:none">
+        <textarea class="upload-textarea" id="jsonInput" placeholder='[&#10;  {"content": "الجملة الأولى"},&#10;  {"content": "الجملة الثانية"}&#10;]'></textarea>
+      </div>
+
+      <button class="import-btn" id="importBtn" onclick="importItems()" style="margin-top:.75rem">
+        استيراد العناصر وبدء التوصيف
+      </button>
+    </div>`;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.upload-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['text','csv','json'].forEach(t => {
+    const el = document.getElementById(`tab-${t}`);
+    if (el) el.style.display = t === tab ? '' : 'none';
+  });
+}
+
+function updateLabelsHint() {
+  const type   = document.getElementById('typeSelect').value;
+  const hints  = {
+    sentiment:      'إيجابي, سلبي, محايد',
+    toxicity:       'مسيء, غير مسيء',
+    classification: 'صحيح, خاطئ',
+    relevance:      'ذو صلة, غير ذي صلة, جزئياً',
+  };
+  document.getElementById('labelsInput').value = hints[type] || 'نعم, لا';
+}
+
+async function importItems() {
+  const type   = document.getElementById('typeSelect').value;
+  const labels = document.getElementById('labelsInput').value
+    .split(',').map(s => s.trim()).filter(Boolean);
+
+  if (!labels.length) return showToast('أدخل تسمية واحدة على الأقل', 'error');
+
+  // Determine active tab
+  const activeTab = document.querySelector('.upload-tab.active')?.dataset.tab || 'text';
+  let items = [];
+
+  try {
+    if (activeTab === 'text') {
+      const raw = document.getElementById('textInput').value;
+      items = raw.split('\n').map(l => l.trim()).filter(Boolean).map(content => ({ content, type, labels }));
+    } else if (activeTab === 'csv') {
+      const raw = document.getElementById('csvInput').value;
+      items = raw.split('\n').map(l => l.replace(/^"|"$/g,'').trim()).filter(Boolean).map(content => ({ content, type, labels }));
+    } else {
+      const raw = document.getElementById('jsonInput').value;
+      const parsed = JSON.parse(raw);
+      items = parsed.map(i => ({ content: i.content || i.text || '', type, labels })).filter(i => i.content);
+    }
+  } catch(e) {
+    return showToast('خطأ في تحليل البيانات: ' + e.message, 'error');
+  }
+
+  if (!items.length) return showToast('لم يتم العثور على عناصر', 'error');
+  if (items.length > 10000) return showToast('الحد الأقصى 10,000 عنصر', 'error');
+
+  const btn = document.getElementById('importBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-sm"></span> جاري الاستيراد...`;
+
+  try {
+    const res  = await AA.fetch(`/tasks/${taskId}/items`, {
+      method: 'POST',
+      body:   JSON.stringify({ items }),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    showToast(`✅ تم استيراد ${data.count} عنصر`, 'success');
+    setTimeout(() => init(), 500);
+  } catch(e) {
+    showToast('خطأ: ' + e.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'استيراد العناصر وبدء التوصيف';
+  }
+}
+
+// ── Progress ──────────────────────────────────
+function updateProgress({ total, completed, remaining, percent }) {
+  document.getElementById('progressCount').textContent   = `${completed} / ${total}`;
+  document.getElementById('progressFill').style.width    = `${percent}%`;
+  document.getElementById('statDone').textContent        = completed;
+  document.getElementById('statRemaining').textContent   = remaining;
+  document.getElementById('statPercent').textContent     = percent;
+}
+
+// ── Helpers ───────────────────────────────────
+function showState(type, msg) {
+  document.getElementById('mainArea').innerHTML = `
+    <div class="state-card">
+      <div class="state-icon">${type==='error'?'⚠️':'ℹ️'}</div>
+      <h2>${msg}</h2>
+      <div class="state-actions"><a class="state-btn primary" href="/">العودة للرئيسية</a></div>
+    </div>`;
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type}`;
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.style.display='none', 2500);
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Init ──────────────────────────────────────
+init();
+</script>
+</body>
+</html>
